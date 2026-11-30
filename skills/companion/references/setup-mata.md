@@ -38,12 +38,10 @@ use a one-shot scheduled task with an interactive principal.
 |---|---|---|---|
 | `streamdeck:A00NA6103LR6FW` | Stream Deck XL (8×4), left | x 0 | NUC-01 (known but offline on NUC-02) |
 | `streamdeck:A00NA6103LR99B` | Stream Deck XL (8×4), right | x 8 | NUC-01 (known but offline on NUC-02) |
-| `emulator:6r60yw7EhxiSDcCki4p66` | Emulator 16×4 | x 0 | NUC-01 |
-| `emulator:zx76FiUT-tzKXt8FPjdhz` | Emulator 16×4 | x 0 | NUC-02 |
+| `emulator:zx76FiUT-tzKXt8FPjdhz` | Emulator 16×4 | x 0 | NUC-01 and NUC-02 (the same id on both, read 2026-11-30) |
 
 The grid is 16 columns × 4 rows; the two XLs together show a whole page. Each surface is its own auto group, so a
-page switch carries one `set_page` action per surface (three, the emulator included; the emulator's id differs per
-machine). Every group starts on the current show page with `use_last_page: false`.
+page switch carries one `set_page` action per surface (three, the emulator included). Every group starts on the current show page with `use_last_page: false`.
 
 ## Connections (same labels on both NUCs; the ids differ per machine, look them up)
 
@@ -72,20 +70,21 @@ over OSC only, never through Smode's REST API.
 | # | Name | Content | Written by |
 |---|---|---|---|
 | 1 | SUVINIL | The previous production's deck, kept as it was. Its look keys send that show's indices: do not use it on another project. | (kept; restorable from `smode-shows/companion/exports/NUC-01_full_2026-11-17.companionconfig` with `replay.mjs --pages 1`) |
-| 2 | MENU | Page switches: SYSTEM 2/2/15, APPLE 2/3/11 (page 8), UPSCALE TEST 2/3/12 (page 7), CASAMENTO 2/3/13, SUVINIL 2/3/14, BACK 2/3/15 | by hand; 2/3/12 by `upscale_deck.py --setup`, 2/3/11 by `apple_deck.py --setup` |
+| 2 | MENU | Page switches: SYSTEM 2/2/15, DISNEY 2/3/10 (page 9), APPLE 2/3/11 (page 8), UPSCALE TEST 2/3/12 (page 7), CASAMENTO 2/3/13, SUVINIL 2/3/14, BACK 2/3/15 | by hand; 2/3/12 by `upscale_deck.py --setup`, 2/3/11 by `apple_deck.py --setup`, 2/3/10 by `disney_deck.py` |
 | 3 | SYSTEM | Everything that is not the show: the H20 keys (right deck: presets 1/13-15, Release 2/15, brightness 0-100 % 3/8-13, Freeze 3/14, MENU 3/15), PHONES 3/1/0 (the clients' phone remote, green ON / red OFF), LOCK ALL 3/3/0 | H20 keys from the old export; the rest by `deck_system.mjs` |
 | 4 | the current show (CASAMENTO) | Look keys, transitions, PPT, status, TAKE / CANCEL: see the production's reference file | the production's deck script |
 | 5 | LOCK | Empty on purpose: desklock draws on the decks while the desks are locked | `deck_system.mjs` |
 | 6 | LOCKCTL | 6/0/0 sends every surface to LOCK, 6/0/1 back to the show page. desklock presses them over the HTTP API. Not for the operator, and no key links here. | `deck_system.mjs` |
 | 7 | UPSCALE | Gabriel's 4K upscale demonstration (`upscale-test.project`, since 2026-11-25): BLACK / TEST / PIXEL MAP 7/0/0-2, UPSCALE A / B / C 7/1/0-2, the rest a copy of page 4. Its UPSCALE keys send 3-5 only while the master runs upscale-test; with another project open they are drawn "waiting" and send nothing (rerun the script after every switch). `smode-shows/docs/upscale-test.md` | `smode-shows/tools/master/upscale_deck.py <url>` |
 | 8 | APPLE | The Apple TV event (`apple.project`, since 2026-11-27): BLACK / TEST / PIXEL MAP 8/0/0-2, VORONOI 8/1/0, the window row as VJ 8/0/8-12, PIP row APPLE LOGO / PIP PEDRO SAMPAIO / PIP OFF 8/1/8-10 (`/mata/pip 0-2`), LOGO ANIM ALL / LEFT / BACK / RIGHT 8/2/8-11 (`/mata/logoanim_<cue>` `$(internal:time_unix)`), MASK 01-10 8/2/0-7 and 8/3/4-5 (`/mata/pipmask <n>`, lit from `/mata/state/pipmask`), LOGO SIZE A / B 8/1/11-12 (`/mata/logosize 1 | 2`, lit from `/mata/state/logosize`), the rest a copy of page 4 with its lights set for project `apple`. `corporate-show/references/apple-2026.md` | `smode-shows/tools/master/apple_deck.py <url> [--setup]` |
+| 9 | DISNEY | The DISNEY production (`disney.project`, since 2026-11-30), every key pre-built to FIXED indices for a fill-in operator: BLACK / TEST / PIXEL MAP / VORONOI 9/0/0-3 (`/mata/show 0-3`), SLOT 01-05 9/1/0-4 and SLOT 06-10 9/2/0-4 (`/mata/show 4-13`; key text = custom variables `disney_slot01`..`10`, default "SLOT 01"..; persistent; rename a key in Companion's web page, Variables > Custom Variables, its current value, on each NUC), TRANS CUT / FADE 0.5 / 1 / 2 s 9/3/0-3, PPT SIDES / BACK / SIDES + BACK / CEILING / OFF 9/0/8-12 (`/mata/ppt 0-4`), PIP BACK 1-3 9/1/8-10 (`/mata/pip 0-2`), PIP SIDES 1-3 9/2/8-10 (`/mata/pip 3-5`), PIP OFF 9/2/11 (`/mata/pip 6`), clip readout 9/0/15, CANCEL 9/3/12, TAKE 9/3/13, page-name key 9/3/15 (DISNEY, clock, link dot; opens MENU). Keys are copies of page 8's by kind; lights set for project `disney`. `corporate-show/references/disney-2026.md` | `smode-shows/tools/master/disney_deck.py <url>` (reads nothing from the master; run again at any time) |
 
 Custom variables (`$(custom:...)`), pushed by the Smode master's REMOTE STATE (v29 since 2026-11-26) over the raw
 UDP API (16759) only, each on change (the readouts at up to 30 Hz) and all again every 5 s: `smode_look`, `smode_next`,
 `smode_ppt`, `smode_trans`, `smode_clip`, `smode_time`, `smode_clip_pos`, `smode_clip_len`, `smode_clip_pct`,
 `smode_pip`, `smode_pip_pos`, `smode_pip_len`, `smode_pip_pct`, `smode_project` (the project open on the master,
 `casamento`; empty = not known yet), `smode_rs_ver` (`29 5/5` = all five Smode servers run the same REMOTE STATE file,
-else which server runs what); and `room_phones` (ON / OFF, from room-remote). That API never creates a variable and
+else which server runs what); and `room_phones` (ON / OFF, from room-remote). Set by hand, not by Smode: `disney_slot01`..`10` (the DISNEY slot keys' text, persistent). That API never creates a variable and
 rejects an empty value: every variable must exist on each Companion first (a no-value state arrives as `-`). Do
 not set them by hand during a show. The master sends to NUC-01, NUC-02 and the notebook (2.0.0.10 and its NetBird
 address), all listed in one place in REMOTE STATE (`rs_COMPANIONS`).
@@ -96,7 +95,7 @@ address), all listed in one place in REMOTE STATE (`rs_COMPANIONS`).
   `node C:/Projetos/MATA/smode-shows/tools/deck_system.mjs <companion url> [--show <page>]`. It writes only its
   own keys, can be run again at any time, and creates the `desklock` connection when missing. Run it on both NUCs.
 - **The show page**: the production's own script, which writes one page only (for the current production
-  `smode-shows/tools/master/casamento_deck.py <url> --page 4`; the upscale test's page 7: `upscale_deck.py <url>`; the Apple event's page 8: `apple_deck.py <url>`). A generated corporate deck
+  `smode-shows/tools/master/casamento_deck.py <url> --page 4`; the upscale test's page 7: `upscale_deck.py <url>`; the Apple event's page 8: `apple_deck.py <url>`; DISNEY's page 9: `disney_deck.py <url>`). A generated corporate deck
   (`smode-shows/tools/make_companion_xl.py`) is replayed one page at a time:
   `node scripts/replay.mjs <file.companionconfig> --url <companion> --pages <n>`.
 - **Never replay a whole generated file over a NUC**: without `--pages`, `replay.mjs` clears every page the file
