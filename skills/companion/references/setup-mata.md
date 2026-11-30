@@ -72,12 +72,13 @@ over OSC only, never through Smode's REST API.
 | # | Name | Content | Written by |
 |---|---|---|---|
 | 1 | SUVINIL | The previous production's deck, kept as it was. Its look keys send that show's indices: do not use it on another project. | (kept; restorable from `smode-shows/companion/exports/NUC-01_full_2026-11-17.companionconfig` with `replay.mjs --pages 1`) |
-| 2 | MENU | Page switches: SYSTEM 2/2/15, UPSCALE TEST 2/3/12 (page 7), CASAMENTO 2/3/13, SUVINIL 2/3/14, BACK 2/3/15 | by hand; 2/3/12 by `upscale_deck.py --setup` |
+| 2 | MENU | Page switches: SYSTEM 2/2/15, APPLE 2/3/11 (page 8), UPSCALE TEST 2/3/12 (page 7), CASAMENTO 2/3/13, SUVINIL 2/3/14, BACK 2/3/15 | by hand; 2/3/12 by `upscale_deck.py --setup`, 2/3/11 by `apple_deck.py --setup` |
 | 3 | SYSTEM | Everything that is not the show: the H20 keys (right deck: presets 1/13-15, Release 2/15, brightness 0-100 % 3/8-13, Freeze 3/14, MENU 3/15), PHONES 3/1/0 (the clients' phone remote, green ON / red OFF), LOCK ALL 3/3/0 | H20 keys from the old export; the rest by `deck_system.mjs` |
 | 4 | the current show (CASAMENTO) | Look keys, transitions, PPT, status, TAKE / CANCEL: see the production's reference file | the production's deck script |
 | 5 | LOCK | Empty on purpose: desklock draws on the decks while the desks are locked | `deck_system.mjs` |
 | 6 | LOCKCTL | 6/0/0 sends every surface to LOCK, 6/0/1 back to the show page. desklock presses them over the HTTP API. Not for the operator, and no key links here. | `deck_system.mjs` |
 | 7 | UPSCALE | Gabriel's 4K upscale demonstration (`upscale-test.project`, since 2026-11-25): BLACK / TEST / PIXEL MAP 7/0/0-2, UPSCALE A / B / C 7/1/0-2, the rest a copy of page 4. Its UPSCALE keys send 3-5 only while the master runs upscale-test; with another project open they are drawn "waiting" and send nothing (rerun the script after every switch). `smode-shows/docs/upscale-test.md` | `smode-shows/tools/master/upscale_deck.py <url>` |
+| 8 | APPLE | The Apple TV event (`apple.project`, since 2026-11-27): BLACK / TEST / PIXEL MAP 8/0/0-2, VORONOI 8/1/0, the window row as VJ 8/0/8-12, PIP row APPLE LOGO / PIP PEDRO SAMPAIO / PIP OFF 8/1/8-10 (`/mata/pip 0-2`), LOGO ANIM ALL / LEFT / BACK / RIGHT 8/2/8-11 (`/mata/logoanim_<cue>` `$(internal:time_unix)`), MASK 01-10 8/2/0-7 and 8/3/4-5 (`/mata/pipmask <n>`, lit from `/mata/state/pipmask`), LOGO SIZE A / B 8/1/11-12 (`/mata/logosize 1 | 2`, lit from `/mata/state/logosize`), the rest a copy of page 4 with its lights set for project `apple`. `corporate-show/references/apple-2026.md` | `smode-shows/tools/master/apple_deck.py <url> [--setup]` |
 
 Custom variables (`$(custom:...)`), pushed by the Smode master's REMOTE STATE (v29 since 2026-11-26) over the raw
 UDP API (16759) only, each on change (the readouts at up to 30 Hz) and all again every 5 s: `smode_look`, `smode_next`,
@@ -95,7 +96,7 @@ address), all listed in one place in REMOTE STATE (`rs_COMPANIONS`).
   `node C:/Projetos/MATA/smode-shows/tools/deck_system.mjs <companion url> [--show <page>]`. It writes only its
   own keys, can be run again at any time, and creates the `desklock` connection when missing. Run it on both NUCs.
 - **The show page**: the production's own script, which writes one page only (for the current production
-  `smode-shows/tools/master/casamento_deck.py <url> --page 4`; the upscale test's page 7: `upscale_deck.py <url>`). A generated corporate deck
+  `smode-shows/tools/master/casamento_deck.py <url> --page 4`; the upscale test's page 7: `upscale_deck.py <url>`; the Apple event's page 8: `apple_deck.py <url>`). A generated corporate deck
   (`smode-shows/tools/make_companion_xl.py`) is replayed one page at a time:
   `node scripts/replay.mjs <file.companionconfig> --url <companion> --pages <n>`.
 - **Never replay a whole generated file over a NUC**: without `--pages`, `replay.mjs` clears every page the file
@@ -199,6 +200,24 @@ operators of the parsecs". State on both NUCs:
   no discovery across it; CPU-routed on the CRS). Rebinding the servers to "Any" made the Launchers flap (2026-11-05).
 - **On hold since 2026-11-26** (Gabriel: "lets put a hold on compose now"): nothing more on the NUCs for Compose
   (no Launcher, no driver change, no support note) until he comes back to it; what is installed stays.
+- **On the notebook (since 2026-11-27):** Compose 15.12 in `C:\Smode Compose\R15-15.12.63359d32eb\` (unpacked
+  from `smode_install\r15-12\`, same layout as the NUCs), Start menu shortcut per user (`Smode > Smode Compose
+  R15-15.12.63359d32eb`), Windows graphics preference set to the RTX 3060 (`HKCU\Software\Microsoft\DirectX\
+  UserGpuPreferences`, `GpuPreference=2;`). It starts and runs on the RTX (first start 2026-11-27 09:24; user data
+  in `%APPDATA%\Smode Compose`). Licence: NUC-01's stick 3-8252365 was plugged into the notebook that day, so NUC-01
+  has no Compose licence while it is there. SmodeNet.configuration on the notebook is `void` (Any; written by the
+  Net Configurator 2026-11-27 09:44): the notebook moves between networks; pin it to 2.0.0.10 only for a session
+  against the servers. Nothing starts at logon. Compose has "Connect to Smode Server custom address" (NETWORK menu):
+  type the server's address and port 5186, no discovery needed.
+- **Smode Launcher on the notebook (2026-11-27), controller only:** 15.11 (the parsecs' Launcher version) unpacked
+  with 7-Zip from `smode_install\Smode Launcher-R15-15.11.9960fb0d46-win64.exe` to `C:\Smode Launcher\R15-15.11.
+  9960fb0d46\` (bundled CodeMeter and vcredist installers removed), Start menu shortcut `Smode > Smode Launcher
+  R15-15.11.9960fb0d46`. Not installed: no SmodeBoot service, no `C:\Smode` version store, nothing at logon. It starts
+  and listens on 0.0.0.0:1911 but finds only itself: the Launcher has no add-by-address (its binaries create peers
+  only from discovery alive packets; the docs describe discovery only), and the parsecs' Launchers broadcast on
+  10.0.0.x, which does not cross the router (the smode-remote NAT only carries unicast). It will list the parsecs
+  only from a 10.0.0.x address on the same L2 (a second NIC on a free CRS port in `bridge`); until then use
+  parsec05's Launcher.
 - **Open (2026-11-25):** Compose has not run on either NUC yet (the crash above; Smode lists Intel GPUs as
   unsupported). The parsecs run Live 15.12 since 2026-11-25 18:20, the same build as the NUCs' Compose. A Compose
   session on NUC-01 shares the desk with the decks: try NUC-02 first.
