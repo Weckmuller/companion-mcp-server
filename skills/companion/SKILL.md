@@ -210,7 +210,13 @@ Everything that changes a button is an operation inside `update_button`'s `opera
   `node scripts/trpc.mjs <url> query|mutate|watch <procedure> ['<json>']` calls Companion's own
   API (procedures in the house file and in `docs/COMPANION-API.md`).
 - A full export without the UI: `GET http://<companion>/int/export/full?format=json`. Save one
-  before a risky change; `scripts/replay.mjs <file> --url <companion> --pages <n>` puts a page back.
+  before a risky change; `scripts/replay.mjs <file> --url <companion> --pages <n>` puts a page back
+  (text, colours, press actions and feedbacks only). One page with every key's full layered config (elements,
+  expressions, nested actions): `GET /int/export/page/<n>?format=json` reads it, and
+  `smode-shows/tools/master/companion_import_page.mjs <url> <file> <page>` writes a single-page export back through
+  Companion's own import (tRPC `importExport.importSinglePage`): the target page is replaced whole and takes the file's page
+  name; connections are mapped to the live ones with the same id. Generating such a file is how a whole page is built
+  fast (the Apple scroll page, 2026-12-02: `apple_scroll_page.py`); try a new generator on a scratch page first.
 
 ## When something fails
 

@@ -10,7 +10,7 @@ true. The current production's own keys and looks are in the show-type skill's r
 | Machine | Companion | Role |
 |---|---|---|
 | NUC-01 (2.0.0.31) | 5.1.2 | **The show's Companion.** Both Stream Deck XLs are plugged into it. Admin and HTTP API bound to 2.0.0.31:8000. |
-| NUC-02 (2.0.0.32) | 5.1.2 (since 2026-11-19) | **Spare, a copy of NUC-01**: same settings, connections, variables and pages. No deck is plugged in; if NUC-01 fails the decks move here. Bound to 2.0.0.32:8000. Keep it equal to NUC-01: whatever you change there, change here. |
+| NUC-02 (2.0.0.32) | 5.1.2 (since 2026-11-19) | **Spare, a copy of NUC-01**: same settings, connections, variables and pages. No deck is plugged in; if NUC-01 fails the decks move here. Bound to 2.0.0.32:8000. Keep it equal to NUC-01: whatever you change there, change here. **Exception since 2026-12-03: its page 9 DISNEY is stale** (the 2026-11-30 placeholder page: SLOT and PIP keys that now fire the wrong DISNEY cues, and the variables `disney_slot01`..`10`); Gabriel had page 9 rewritten on NUC-01 only. Run `disney_deck.py http://2.0.0.32:8000` before the decks ever move there. |
 
 Both NUCs: Intel NUC11PAHi5 (i5-1135G7, Iris Xe, 24 GB), Windows 11 Pro 26200, one wired NIC on 2.0.0.x (no 10.0.0.x
 leg), NetBird, Windows firewall off; they also carry Smode Compose (section "Smode Compose on the NUCs").
@@ -29,8 +29,22 @@ so for the NUCs use the shell form, which takes a URL:
 `node C:/Projetos/MATA/companion-mcp-server/scripts/call.mjs --url http://127.0.0.1:18031 <tool> '<json>'`.
 
 Over SSH to a NUC, `powershell -Command -` fed from stdin silently drops multi-line blocks (`if`, `try`): copy a
-`.ps1` file and run it with `-File`. Companion runs in the desktop session of user `admin`; to start it from SSH
-use a one-shot scheduled task with an interactive principal.
+`.ps1` file and run it with `-File`. The SSH login shell is PowerShell (no `&` between commands: use `;`). Companion runs
+in the desktop session of user `admin` (profile folder `C:\Users\Oryon`: its data is
+`C:\Users\Oryon\AppData\Roaming\companion`, log in `logs\companion-<date>.0.log`); it starts at logon from the user's Run key
+(`electron.app.Companion`); to start it from SSH use a one-shot scheduled task with an interactive principal
+(`C:\smode_install\interactive-task.ps1`).
+
+**Pitfall: the web page and API can come up dead after a boot (NUC-01, 2026-12-03 16:33).** Companion binds its admin /
+HTTP port to one address (2.0.0.31:8000). It started at logon before the Ethernet had that address, logged `UI/Server
+Failed to bind to: 2.0.0.31` (EADDRNOTAVAIL) and never tried again: the decks, the raw UDP/TCP API (16759) and the OSC
+listeners worked, port 8000 did not answer (`curl` 000, `netstat` shows no :8000). Companion 5.1.2 rebinds only when an
+interface is picked in its launcher window (its code: `launcher-set-bind-ip` -> `rebindHttp`) or when its core restarts
+(the launcher respawns the core with the same `--admin-address`). Fix on the spot: at the NUC, open the Companion window
+(tray), pick another interface then 2.0.0.31 again; or restart Companion (Gabriel did, 2026-12-03 16:5x). Lasting fix,
+not applied (Gabriel's call): start Companion from a logon task that waits for the address instead of the Run key, or
+bind to All Interfaces (the page has no password and would then answer on NetBird and Wi-Fi too). After every NUC boot,
+check that `http://2.0.0.31:8000` answers.
 
 ## Surfaces
 
@@ -70,21 +84,24 @@ over OSC only, never through Smode's REST API.
 | # | Name | Content | Written by |
 |---|---|---|---|
 | 1 | SUVINIL | The previous production's deck, kept as it was. Its look keys send that show's indices: do not use it on another project. | (kept; restorable from `smode-shows/companion/exports/NUC-01_full_2026-11-17.companionconfig` with `replay.mjs --pages 1`) |
-| 2 | MENU | Page switches: SYSTEM 2/2/15, DISNEY 2/3/10 (page 9), APPLE 2/3/11 (page 8), UPSCALE TEST 2/3/12 (page 7), CASAMENTO 2/3/13, SUVINIL 2/3/14, BACK 2/3/15 | by hand; 2/3/12 by `upscale_deck.py --setup`, 2/3/11 by `apple_deck.py --setup`, 2/3/10 by `disney_deck.py` |
+| 2 | MENU | Page switches: SYSTEM 2/2/15, OURIBANK 2/3/9 (page 12), DISNEY 2/3/10 (page 9), APPLE 2/3/11 (page 8), UPSCALE TEST 2/3/12 (page 7), CASAMENTO 2/3/13, SUVINIL 2/3/14, BACK 2/3/15 | by hand; 2/3/12 by `upscale_deck.py --setup`, 2/3/11 made once by `apple_deck.py --setup` (2026-11-27), 2/3/10 by `disney_deck.py`, 2/3/9 by `ouribank_deck.py` (2026-12-03) |
 | 3 | SYSTEM | Everything that is not the show: the H20 keys (right deck: presets 1/13-15, Release 2/15, brightness 0-100 % 3/8-13, Freeze 3/14, MENU 3/15), PHONES 3/1/0 (the clients' phone remote, green ON / red OFF), LOCK ALL 3/3/0 | H20 keys from the old export; the rest by `deck_system.mjs` |
 | 4 | CASAMENTO | The wedding (`casamento.project`, show 2026-11-28, over): look keys, transitions, status, TAKE / CANCEL; its look keys send that show's indices: do not use it on another project. `corporate-show/references/casamento-2026.md` | `smode-shows/tools/master/casamento_deck.py <url> --page 4` |
 | 5 | LOCK | Empty on purpose: desklock draws on the decks while the desks are locked | `deck_system.mjs` |
 | 6 | LOCKCTL | 6/0/0 sends every surface to LOCK, 6/0/1 every surface to page 2 MENU. desklock presses them over the HTTP API. Not for the operator, and no key links here. | `deck_system.mjs` |
 | 7 | UPSCALE | Gabriel's 4K upscale demonstration (`upscale-test.project`, since 2026-11-25): BLACK / TEST / PIXEL MAP 7/0/0-2, UPSCALE A / B / C 7/1/0-2, the rest a copy of page 4. Its UPSCALE keys send 3-5 only while the master runs upscale-test; with another project open they are drawn "waiting" and send nothing (rerun the script after every switch). `smode-shows/docs/upscale-test.md` | `smode-shows/tools/master/upscale_deck.py <url>` |
-| 8 | APPLE | The Apple TV event (`apple.project`, since 2026-11-27): BLACK / TEST / PIXEL MAP 8/0/0-2, VORONOI 8/1/0, the window row as VJ 8/0/8-12, PIP row APPLE LOGO / PIP PEDRO SAMPAIO / PIP OFF 8/1/8-10 (`/mata/pip 0-2`), LOGO ANIM ALL / LEFT / BACK / RIGHT 8/2/8-11 (`/mata/logoanim_<cue>` `$(internal:time_unix)`), MASK 01-10 8/2/0-7 and 8/3/4-5 (`/mata/pipmask <n>`, lit from `/mata/state/pipmask`), LOGO SIZE A / B 8/1/11-12 (`/mata/logosize 1 | 2`, lit from `/mata/state/logosize`), the rest a copy of page 4 with its lights set for project `apple`. `corporate-show/references/apple-2026.md` | `smode-shows/tools/master/apple_deck.py <url> [--setup]` |
-| 9 | DISNEY | The DISNEY production (`disney.project`, since 2026-11-30), every key pre-built to FIXED indices for a fill-in operator: BLACK / TEST / PIXEL MAP / VORONOI 9/0/0-3 (`/mata/show 0-3`), SLOT 01-05 9/1/0-4 and SLOT 06-10 9/2/0-4 (`/mata/show 4-13`; key text = custom variables `disney_slot01`..`10`, default "SLOT 01"..; persistent; rename a key in Companion's web page, Variables > Custom Variables, its current value, on each NUC), TRANS CUT / FADE 0.5 / 1 / 2 s 9/3/0-3, PPT SIDES / BACK / SIDES + BACK / CEILING / OFF 9/0/8-12 (`/mata/ppt 0-4`), PIP BACK 1-3 9/1/8-10 (`/mata/pip 0-2`), PIP SIDES 1-3 9/2/8-10 (`/mata/pip 3-5`), PIP OFF 9/2/11 (`/mata/pip 6`), clip readout 9/0/15, CANCEL 9/3/12, TAKE 9/3/13, page-name key 9/3/15 (DISNEY, clock, link dot; opens MENU). Keys are copies of page 8's by kind; lights set for project `disney`. `corporate-show/references/disney-2026.md` | `smode-shows/tools/master/disney_deck.py <url>` (reads nothing from the master; run again at any time) |
+| 8 | APPLE | The Apple TV event (`apple.project`): window 1/3 of its scroll page (since 2026-12-02): logical rows 1-4 of six; the far-right column 8/0/15 timecode, 8/1/15 ▲ (dimmed here), 8/2/15 ▼ (to page 10), 8/3/15 APPLE -> MENU, and 8/3/14 PIP OFF. Rows and codes: `corporate-show/references/apple-2026.md`, "The deck: one scroll page" | `smode-shows/tools/master/apple_scroll_page.py <url>` |
+| 10 | APPLE 2 | Window 2/3 of the Apple scroll page: logical rows 2-5; 10/1/15 ▲ (to page 8), 10/2/15 ▼ (to page 11), 10/3/14 PIP OFF. Replaced APPLE DANCERS (10) on 2026-12-02 | `apple_scroll_page.py <url>` |
+| 11 | APPLE 3 | Window 3/3 of the Apple scroll page (appended 2026-12-02 18:xx): logical rows 3-6; 11/1/15 ▲ (to page 10), 11/2/15 ▼ (dimmed), 11/3/14 PIP OFF | `apple_scroll_page.py <url>` |
+| 9 | DISNEY | The DISNEY production ("Vingadores / Coletiva", `disney.project`), rewritten on NUC-01 on 2026-12-03 for the programmed show (NUC-02 still has the 2026-11-30 page, stale), FIXED indices of the cue contract. Left deck, the evening in firing order, ARM keys (`/mata/show`): 01 VITRAIS / 03 LOGO / 04 APRESENTADORES / 05 VIDEO / 05 VITRAIS 05 / 06 CONVIDADOS 9/0/0-5 (4-9), the six names REBECCA ROMIJN .. ROBERT DOWNEY JR 9/1/0-5 (10-15), NOMES OFF 9/1/7 (16), VOLTA LOGO / VOLTA VITRAIS 9/2/0-1 (17-18); TRANS CUT / FADE 0.5 / 1 / 2 s 9/3/0-3 and the base looks BLACK / TEST / PIXEL MAP / VORONOI beside them 9/3/4-7 (0-3). Right deck: PPT SIDES / BACK / SIDES + BACK / CEILING / OFF 9/0/8-12 (`/mata/ppt 0-4`), AVISO ON / AVISO OFF 9/1/8-9 (`/mata/pip 0-1`, the darkening; no light: REMOTE STATE reports no state for it), clip readout 9/0/15 (the film's time left at cue 05 VIDEO), CANCEL 9/3/12, TAKE 9/3/13, page-name key 9/3/15 (opens MENU). No `/mata/go` key on purpose (a cold cue freezes the master up to 7 s). Keys are copies of page 12's by kind; lights set for project `disney`. `corporate-show/references/disney-2026.md`, "Deck" | `smode-shows/tools/master/disney_deck.py <url>` (reads nothing from the master; run again at any time) |
+| 12 | OURIBANK | The Ouribank production (`ouribank.project`, since 2026-12-03), FIXED indices: BLACK / TEST / PIXEL MAP / VORONOI 12/0/0-3 (`/mata/show 0-3`), FUNDO 12/1/0 (`/mata/show 4`), TRANS CUT / FADE 0.5 / 1 / 2 s 12/3/0-3, PPT SIDES / BACK / SIDES + BACK / CEILING / OFF 12/0/8-12, the overlays BRUTO / LETTERING / MENSAGENS / PALAVRAS / BUSSOLA 12/1/8-12 (`/mata/pip 0-4`), PESADO BACK / PESADO SIDES 12/2/8-9 (`/mata/pip 5-6`), PIP OFF 12/2/11 (`/mata/pip 7`), clip readout 12/0/15, CANCEL 12/3/12, TAKE 12/3/13, page-name key 12/3/15 (opens MENU). Keys are copies of page 9's by kind (page 9 is its template, and page 12 is page 9's: do not remove either); lights set for project `ouribank`. `corporate-show/references/ouribank-2026.md` | `smode-shows/tools/master/ouribank_deck.py <url>` (reads nothing from the master; run again at any time) |
 
 Custom variables (`$(custom:...)`), pushed by the Smode master's REMOTE STATE (v29 since 2026-11-26) over the raw
 UDP API (16759) only, each on change (the readouts at up to 30 Hz) and all again every 5 s: `smode_look`, `smode_next`,
 `smode_ppt`, `smode_trans`, `smode_clip`, `smode_time`, `smode_clip_pos`, `smode_clip_len`, `smode_clip_pct`,
 `smode_pip`, `smode_pip_pos`, `smode_pip_len`, `smode_pip_pct`, `smode_project` (the project open on the master,
 `casamento`; empty = not known yet), `smode_rs_ver` (`29 5/5` = all five Smode servers run the same REMOTE STATE file,
-else which server runs what); and `room_phones` (ON / OFF, from room-remote). Set by hand, not by Smode: `disney_slot01`..`10` (the DISNEY slot keys' text, persistent). That API never creates a variable and
+else which server runs what); and `room_phones` (ON / OFF, from room-remote). The Apple production's BEAT TALLY and SIDE LOGO send their own the same way: `smode_bpm`, `smode_beat`, `smode_beatlen`, `smode_beatmode`, `smode_beatclip`, `smode_dancerclip`, `smode_dl` / `smode_db` / `smode_dr` / `smode_dlf` / `smode_drf` (each dancer position ON / OFF; dlf / drf made by `apple_scroll_page.py` on 2026-12-02), `smode_bgwalls` (ALL 3 / SIDES) and `smode_bgpip` (the PIP item a background loop key fires: 13 / 14, 15 while BG BACK FULL is on; both made 2026-12-02 19:00), `smode_bgfull` (ON / OFF; made 2026-12-02 22:4x), `smode_pipitem`, `smode_logopulse`. That API never creates a variable and
 rejects an empty value: every variable must exist on each Companion first (a no-value state arrives as `-`). Do
 not set them by hand during a show. The master sends to NUC-01, NUC-02 and the notebook (2.0.0.10 and its NetBird
 address), all listed in one place in REMOTE STATE (`rs_COMPANIONS`).
@@ -97,7 +114,7 @@ address), all listed in one place in REMOTE STATE (`rs_COMPANIONS`).
   be run again at any time, and creates the `desklock` connection when missing. Run it on both NUCs. A new production
   needs no run of it: no show page is the home page.
 - **The show page**: the production's own script, which writes one page only (the wedding's page 4:
-  `smode-shows/tools/master/casamento_deck.py <url> --page 4`; the upscale test's page 7: `upscale_deck.py <url>`; the Apple event's page 8: `apple_deck.py <url>`; DISNEY's page 9: `disney_deck.py <url>`). A generated corporate deck
+  `smode-shows/tools/master/casamento_deck.py <url> --page 4`; the upscale test's page 7: `upscale_deck.py <url>`; the Apple event's scroll page (pages 8, 10 and 11): `apple_scroll_page.py <url>`; DISNEY's page 9: `disney_deck.py <url>`; Ouribank's page 12: `ouribank_deck.py <url>`). A generated corporate deck
   (`smode-shows/tools/make_companion_xl.py`) is replayed one page at a time:
   `node scripts/replay.mjs <file.companionconfig> --url <companion> --pages <n>`.
 - **Never replay a whole generated file over a NUC**: without `--pages`, `replay.mjs` clears every page the file
